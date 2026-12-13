@@ -17,12 +17,12 @@ jobs:
     timeout-minutes: 60
     steps:
       - name: Checkout NOVA
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           path: nova
           persist-credentials: false
       - name: Checkout pinned GPL Flow source
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           repository: Flow-Tube/Flow
           ref: 1bc8e05f349f2a1cc73049a225e05d8835fd15b5
@@ -38,17 +38,27 @@ jobs:
           chmod +x gradlew
           tar --exclude=.git --exclude=.gradle --exclude=build -czf ../nova-source.tar.gz .
       - name: Java 21
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: '21'
       - name: Gradle cache
-        uses: gradle/actions/setup-gradle@v4
-      - name: Check preinstalled Android SDK
+        uses: gradle/actions/setup-gradle@v6
+      - name: Discover hosted Android SDK
         run: |
-          test -d "$ANDROID_HOME"
-          sdkmanager --version
-          ls "$ANDROID_HOME/platforms"
+          set -euo pipefail
+          sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          test -d "$sdk"
+          echo "ANDROID_HOME=$sdk" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$sdk" >> "$GITHUB_ENV"
+          ls -la "$sdk/platforms" || true
+          if [ -d "$sdk/cmdline-tools" ]; then
+            manager=$(find "$sdk/cmdline-tools" -type f -name sdkmanager | sort -V | tail -n 1)
+            if [ -n "$manager" ]; then
+              dirname "$manager" >> "$GITHUB_PATH"
+              "$manager" --version || true
+            fi
+          fi
       - name: CI settings
         working-directory: source
         run: |
@@ -76,7 +86,7 @@ jobs:
             cp "${apks[@]}" ../dist/
           fi
       - name: Upload Android APK
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: NOVA-Android-APK
           path: dist/*.apk
@@ -84,7 +94,7 @@ jobs:
           retention-days: 14
       - name: Upload corresponding GPL source
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: NOVA-GPL-source
           path: nova-source.tar.gz
