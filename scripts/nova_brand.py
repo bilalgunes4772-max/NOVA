@@ -158,3 +158,9 @@ local profile; playlists and likes are read live. No original YouTube Home
 recommendations or watch-history sync are provided.
 """,encoding="utf-8")
 print("NOVA signature v2 applied")
+
+# Never enable Google access in throwaway debug-signed previews.
+edit(gradle, 'versionCode = 21', 'versionCode = 21\n        buildConfigField("boolean", "NOVA_GOOGLE_READY", (rootDir.resolve("release.keystore").exists() && System.getenv("NOVA_GOOGLE_READY") == "true").toString())')
+s=account.read_text(encoding="utf-8")
+s=s.replace('private fun authorize() {\n        busy = true', 'private fun authorize() {\n        if (!io.github.aedev.flow.BuildConfig.NOVA_GOOGLE_READY) {\n            status = "Bu test sürümünde Google bağlantısı kapalı. Kalıcı imza ve resmi OAuth kaydı gerekli."\n            return\n        }\n        busy = true')
+account.write_text(s,encoding="utf-8")
