@@ -1,0 +1,1 @@
+<resources><style name="NovaTheme" parent="android:style/Theme.Material.NoActionBar"><item name="android:windowLightStatusBar">false</item><item name="android:statusBarColor">#090B0F</item><item name="android:navigationBarColor">#090B0F</item><item name="android:windowBackground">#090B0F</item><item name="android:colorAccent">#B7F56A</item></style></resources>
