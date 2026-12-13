@@ -64,8 +64,22 @@ jobs:
         run: |
           mkdir -p ~/.gradle
           cp .github/ci-gradle.properties ~/.gradle/gradle.properties
+      - name: Prepare optional private release signing
+        working-directory: source
+        env:
+          NOVA_KEYSTORE_BASE64: ${{ secrets.NOVA_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$NOVA_KEYSTORE_BASE64" ]; then
+            umask 077
+            printf '%s' "$NOVA_KEYSTORE_BASE64" | base64 --decode > release.keystore
+          fi
       - name: Assemble optimized APK
         working-directory: source
+        env:
+          STORE_PASSWORD: ${{ secrets.NOVA_STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.NOVA_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.NOVA_KEY_PASSWORD }}
+          NOVA_GOOGLE_READY: ${{ vars.NOVA_GOOGLE_READY }}
         run: ./gradlew :app:assembleFossRelease --build-cache --stacktrace
       - name: Verify and select APKs
         working-directory: source
@@ -75,6 +89,7 @@ jobs:
           mapfile -t apks < <(find app/build/outputs/apk/foss/release -name '*.apk')
           test "${#apks[@]}" -gt 0
           verifier=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
+          "$verifier" verify --print-certs "${apks[0]}" > ../dist/signing-certificate.txt
           for apk in "${apks[@]}"; do
             "$verifier" verify "$apk"
             case "$apk" in
@@ -89,7 +104,8 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: NOVA-Android-APK
-          path: dist/*.apk
+          path: dist/
+
           if-no-files-found: error
           retention-days: 14
       - name: Upload corresponding GPL source
